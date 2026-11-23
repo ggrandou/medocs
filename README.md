@@ -6,9 +6,21 @@ Elle demande si c'est fait (« fait / reporter / sauter »), surveille ce qui s'
 
 - **Hors ligne et sans compte** : aucune donnée ne quitte le téléphone (pas d'accès à internet, pas d'analytique).
 - **Gratuite, sans publicité, libre** : licence GNU GPL version 3 ou ultérieure (voir `LICENSE`).
+- **Nom prérempli par une photo** de la boîte : la lecture du texte se fait sur le téléphone (Tesseract), sans réseau, et la photo n'est pas conservée.
 - Interface en français.
 
-> État : projet en cours de reconstruction. Pour l'instant, seul le squelette de l'interface existe (onglets Aujourd'hui, Historique, Rappels et Plus, avec Apparence et À propos), sans données.
+## État
+
+Projet en cours de reconstruction, sur quatre onglets :
+
+- **Aujourd'hui** : les rappels du jour, à confirmer (fait, reporter de 30 minutes, ignorer, annuler), avec une carte pour ce qui s'épuise et la saisie d'une prise hors planning.
+- **Historique** : calendrier mensuel où chaque jour est un anneau coloré selon l'état de ses rappels, et la correction d'un jour passé.
+- **Rappels** : ce qu'on suit (nom, unité, stock, seuils d'alerte) et ses rythmes (quatre types de récurrence, plusieurs horaires avec quantités, période, pause). Un assistant pas à pas guide la création, et le nom peut venir d'une photo de la boîte.
+- **Plus** : sauvegarde et restauration chiffrées (fichier choisi par l'utilisateur, lisible aussi depuis la v1 « Mes Médocs »), apparence (système, clair, sombre), autorisations, à propos.
+
+Les rappels sont déclenchés par une alarme exacte unique, réarmée après un redémarrage, un changement d'heure ou de fuseau. La notification persistante revient tant qu'on n'a pas répondu (réglable). Ce moteur est validé sur deux téléphones réels (Android 9 et Android 17) ; la gestion agressive de la batterie de certains constructeurs reste à vérifier.
+
+À faire : base publique des médicaments (BDPM), scan de code-barres, réécriture des textes (présentation, à propos, avertissement), fiche Google Play.
 
 ## Prérequis
 
@@ -46,7 +58,7 @@ Rien d'autre à installer : Gradle (8.13) est téléchargé par le wrapper `grad
 
 Autres commandes utiles : `sdkmanager --list` (installé et disponible), `sdkmanager --update` (mise à jour). Si une plateforme ou des build-tools manquent, Gradle les télécharge de lui-même une fois les licences acceptées.
 
-**Le reste** (Gradle, plugin Android, Kotlin, Compose et leurs bibliothèques) est téléchargé automatiquement au premier build et mis en cache dans `~/.gradle`.
+**Le reste** (Gradle, plugin Android, Kotlin, Compose et leurs bibliothèques) est téléchargé automatiquement au premier build et mis en cache dans `~/.gradle`. La seule bibliothèque absente de Maven Central et de Google (Tesseract4Android, pour la lecture de texte) vient de JitPack, dépôt déclaré dans `android/settings.gradle.kts` et limité à ce seul groupe ; sa donnée de langue française est dans `android/app/src/main/assets/tessdata`.
 
 ## Construire
 
