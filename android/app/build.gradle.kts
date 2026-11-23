@@ -28,6 +28,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Stored uncompressed so BoxOcr can read the asset's size cheaply (openFd) and it is not deflated for nothing
+    androidResources { noCompress += "traineddata" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -55,6 +57,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
     ksp("androidx.room:room-compiler:2.8.4")
+
+    // OCR of a photographed box (Apache 2.0, fully offline); language data is in assets/tessdata
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
     testImplementation("junit:junit:4.13.2")
     // The SDK's org.json is a non-executable stub in local JVM tests

@@ -81,7 +81,10 @@ fun ItemFormScreen(existing: Item?, onBack: () -> Unit, onSave: (Item, Double?) 
         )
     }
 
-    val nameField = @Composable { NameField(name) { name = it } }
+    val nameField = @Composable {
+        if (existing == null) BoxPhotoSuggestions(name) { name = it }
+        NameField(name) { name = it }
+    }
     val unitField = @Composable { UnitField(unit) { unit = it } }
     val stockFields = @Composable {
         SwitchRow("Suivre le stock", "Être prévenu avant d'en manquer", trackStock) { trackStock = it }
