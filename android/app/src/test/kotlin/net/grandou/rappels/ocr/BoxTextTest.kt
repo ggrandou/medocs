@@ -4,37 +4,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BoxTextTest {
-    @Test fun tallestLettersComeFirst() {
-        val lines = listOf(
-            OcrLine("Laboratoire Exemple", 20, 90f),
-            OcrLine("DOLIPRANE 500 mg", 80, 85f),
-            OcrLine("Boîte de 16 comprimés", 35, 88f),
-        )
-        assertEquals(listOf("DOLIPRANE 500 mg", "Boîte de 16 comprimés", "Laboratoire Exemple"), BoxText.candidates(lines))
+    private fun word(text: String, confidence: Float = 90f) = OcrWord(text, 0, 0, 100, 40, confidence)
+
+    @Test fun punctuationAroundAWordIsDropped() {
+        val words = BoxText.usableWords(listOf(word("Santé,"), word("|Voie"), word("gastro-résistants"), word("(40)")))
+        assertEquals(listOf("Santé", "Voie", "gastro-résistants", "40"), words.map { it.text })
     }
 
-    @Test fun noiseIsDropped() {
-        val lines = listOf(
-            OcrLine("|| ~ 1 2", 90, 80f),       // too few letters
-            OcrLine("Vitamine D", 70, 20f),    // low confidence
-            OcrLine("  - Spray nasal. ", 60, 75f),
-        )
-        assertEquals(listOf("Spray nasal"), BoxText.candidates(lines))
+    @Test fun lowConfidenceAndEmptyWordsAreDropped() {
+        val words = BoxText.usableWords(listOf(word("Pantoprazole", 92f), word("VIATRIS", 20f), word("| _ |", 80f), word("", 95f)))
+        assertEquals(listOf("Pantoprazole"), words.map { it.text })
     }
 
-    @Test fun duplicatesAndLimit() {
-        val lines = (1..8).map { OcrLine("Produit $it", 100 - it, 90f, top = it * 1000) } + OcrLine("PRODUIT 1", 10, 90f, top = 20000)
-        val result = BoxText.candidates(lines, max = 3)
-        assertEquals(listOf("Produit 1", "Produit 2", "Produit 3"), result)
+    @Test fun aSingleCharacterNeedsHighConfidence() {
+        val words = BoxText.usableWords(listOf(word("A", 50f), word("B", 85f), word("mg", 50f)))
+        assertEquals(listOf("B", "mg"), words.map { it.text })
     }
 
-    @Test fun stackedLinesOfSameSizeAreOneName() {
-        val lines = listOf(
-            OcrLine("MINI", 90, 90f, top = 100),
-            OcrLine("FILETS", 95, 90f, top = 210),
-            OcrLine("EN SAUCE - IN SAUS", 40, 90f, top = 330),
-            OcrLine("Sélection aux Poissons", 45, 90f, top = 900),
-        )
-        assertEquals(listOf("MINI FILETS", "Sélection aux Poissons", "EN SAUCE - IN SAUS"), BoxText.candidates(lines))
+    @Test fun emptyBoxesAreDropped() {
+        assertEquals(emptyList<OcrWord>(), BoxText.usableWords(listOf(OcrWord("Mot", 10, 10, 10, 30, 90f))))
     }
 }

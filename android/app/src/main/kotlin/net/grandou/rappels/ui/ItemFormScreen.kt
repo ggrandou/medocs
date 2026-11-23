@@ -82,7 +82,7 @@ fun ItemFormScreen(existing: Item?, onBack: () -> Unit, onSave: (Item, Double?) 
     }
 
     val nameField = @Composable {
-        if (existing == null) BoxPhotoSuggestions(name) { name = it }
+        if (existing == null) BoxPhotoButton { name = it }
         NameField(name) { name = it }
     }
     val unitField = @Composable { UnitField(unit) { unit = it } }

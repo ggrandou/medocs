@@ -24,40 +24,48 @@ object BoxOcr {
     private const val LANGUAGE = "fra"
     private const val MAX_SIDE = 1600
 
-    /** Likely product names found on the photo, best first; empty if nothing readable. */
-    suspend fun productNames(context: Context, photo: File): List<String> = withContext(Dispatchers.Default) {
-        val bitmap = decode(photo) ?: return@withContext emptyList()
+    /** A photo read by the OCR: the (upright) picture and the words found on it, in the picture's pixels. */
+    class Scan(val bitmap: Bitmap, val words: List<OcrWord>)
+
+    /** Reads [photo]; the caller owns the returned bitmap. Null if the photo cannot be decoded. */
+    suspend fun scan(context: Context, photo: File): Scan? = withContext(Dispatchers.Default) {
+        val bitmap = decode(photo) ?: return@withContext null
         try {
-            val lines = recognize(context.applicationContext, bitmap)
+            val words = BoxText.usableWords(recognize(context.applicationContext, bitmap))
             if (BuildConfig.DEBUG) {
-                Log.d("BoxOcr", "bitmap ${bitmap.width}x${bitmap.height}, ${lines.size} lines")
-                lines.forEach { Log.d("BoxOcr", "line h=${it.height} conf=${it.confidence} '${it.text.trim()}'") }
+                Log.d("BoxOcr", "bitmap ${bitmap.width}x${bitmap.height}, ${words.size} words")
+                words.forEach { Log.d("BoxOcr", "word conf=${it.confidence} '${it.text}'") }
             }
-            BoxText.candidates(lines)
-        } finally { bitmap.recycle() }
+            Scan(bitmap, words)
+        } catch (e: Throwable) {
+            bitmap.recycle()
+            throw e
+        }
     }
 
-    private fun recognize(context: Context, bitmap: Bitmap): List<OcrLine> {
+    private fun recognize(context: Context, bitmap: Bitmap): List<OcrWord> {
         val dataDir = installLanguageData(context)
+        val gray = grayscale(bitmap) // in colour, Tesseract's page analysis often misses large dark titles
         val tess = TessBaseAPI()
         try {
             check(tess.init(dataDir.path, LANGUAGE)) { "Tesseract init failed" }
             tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-            tess.setImage(grayscale(bitmap)) // in colour, Tesseract's page analysis often misses large dark titles
+            tess.setImage(gray)
             tess.utF8Text // runs the recognition; the iterator below reads its result
             val it = tess.resultIterator ?: return emptyList()
-            val level = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE
-            val lines = mutableListOf<OcrLine>()
+            val level = TessBaseAPI.PageIteratorLevel.RIL_WORD
+            val words = mutableListOf<OcrWord>()
             it.begin()
             do {
                 val text = it.getUTF8Text(level) ?: continue
                 val box = it.getBoundingRect(level)
-                lines += OcrLine(text, box.height(), it.confidence(level), box.top)
+                words += OcrWord(text, box.left, box.top, box.right, box.bottom, it.confidence(level))
             } while (it.next(level))
             it.delete()
-            return lines
+            return words
         } finally {
             tess.recycle()
+            gray.recycle()
         }
     }
 
