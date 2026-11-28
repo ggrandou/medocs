@@ -51,7 +51,7 @@ private data class PermissionInfo(val title: String, val why: String, val action
 private fun Permission.info() = when (this) {
     Permission.NOTIFICATIONS -> PermissionInfo("Notifications", "Sans elles, aucun rappel ne peut s'afficher.", "Activer", R.drawable.ic_perm_notifications)
     Permission.EXACT_ALARMS -> PermissionInfo("Alarmes exactes", "Pour que le rappel sonne à la minute près, même téléphone en veille.", "Autoriser", R.drawable.ic_perm_alarm)
-    Permission.BATTERY -> PermissionInfo("Économie d'énergie", "Certains téléphones retardent les rappels. Dans les réglages de l'application, touchez « Batterie » puis choisissez « Sans restriction ».", "Ouvrir les réglages", R.drawable.ic_perm_battery)
+    Permission.BATTERY -> PermissionInfo("Économie d'énergie", "Facultatif. Si des rappels arrivent en retard : dans les réglages de l'application, touchez « Batterie » puis choisissez « Sans restriction ».", "Ouvrir les réglages", R.drawable.ic_perm_battery)
 }
 
 /**
@@ -88,7 +88,7 @@ fun PermissionsPanel(modifier: Modifier = Modifier) {
 
     @Suppress("UNUSED_EXPRESSION") refresh // read: recomposes (and re-checks the states) on every change
     val items = Permission.shown.map { it to it.isGranted(context) }
-    val todo = items.count { !it.second }
+    val todo = items.count { (p, ok) -> !ok && !p.optional }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Summary(todo)
@@ -96,7 +96,7 @@ fun PermissionsPanel(modifier: Modifier = Modifier) {
             Column {
                 items.forEachIndexed { i, (p, ok) ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    PermissionRow(p.info(), ok) {
+                    PermissionRow(p.info(), ok, p.optional) {
                         val runtime = Permission.notificationsRuntime
                         if (p == Permission.NOTIFICATIONS && runtime != null) notifLauncher.launch(runtime)
                         else open(p.settingsIntent(context))
@@ -128,17 +128,20 @@ private fun Summary(todo: Int) {
 }
 
 @Composable
-private fun PermissionRow(info: PermissionInfo, granted: Boolean, onAction: () -> Unit) {
+private fun PermissionRow(info: PermissionInfo, granted: Boolean, optional: Boolean, onAction: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    // Amber only for what is left to do: an optional setting stays neutral.
+    val (badge, onBadge) = when {
+        granted -> c.primaryContainer to c.onPrimaryContainer
+        optional -> c.secondaryContainer to c.onSecondaryContainer
+        else -> c.tertiaryContainer to c.onTertiaryContainer
+    }
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape)
-                .background(if (granted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer),
+            Modifier.size(40.dp).clip(CircleShape).background(badge),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painterResource(info.icon), contentDescription = null, Modifier.size(22.dp),
-                tint = if (granted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-            )
+            Icon(painterResource(info.icon), contentDescription = null, Modifier.size(22.dp), tint = onBadge)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(info.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

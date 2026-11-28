@@ -15,6 +15,12 @@ import android.provider.Settings
 enum class Permission {
     NOTIFICATIONS, EXACT_ALARMS, BATTERY;
 
+    /**
+     * Only worth changing if reminders arrive late: never reported as left to do. Exact alarms already fire in Doze;
+     * what some vendors' battery management does on top of that varies from phone to phone.
+     */
+    val optional: Boolean get() = this == BATTERY
+
     /** Whether this setting exists on this Android version (exact alarms need no permission before Android 12). */
     val applicable: Boolean get() = this != EXACT_ALARMS || Build.VERSION.SDK_INT >= 31
 
