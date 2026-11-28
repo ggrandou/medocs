@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,29 +39,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.grandou.rappels.Permission
 import net.grandou.rappels.R
+import net.grandou.rappels.reminders.LateReminders
 
 /** Wording and icon of each setting. Shared by the "Autorisations" screen and the future start-up carousel. */
 private data class PermissionInfo(val title: String, val why: String, val action: String, @DrawableRes val icon: Int)
 
+private const val BATTERY_STEPS = "Dans les réglages de l'application, touchez « Batterie » puis choisissez « Sans restriction »."
+
 private fun Permission.info() = when (this) {
     Permission.NOTIFICATIONS -> PermissionInfo("Notifications", "Sans elles, aucun rappel ne peut s'afficher.", "Activer", R.drawable.ic_perm_notifications)
     Permission.EXACT_ALARMS -> PermissionInfo("Alarmes exactes", "Pour que le rappel sonne à la minute près, même téléphone en veille.", "Autoriser", R.drawable.ic_perm_alarm)
-    Permission.BATTERY -> PermissionInfo("Économie d'énergie", "Facultatif. Si des rappels arrivent en retard : dans les réglages de l'application, touchez « Batterie » puis choisissez « Sans restriction ».", "Ouvrir les réglages", R.drawable.ic_perm_battery)
+    Permission.BATTERY -> PermissionInfo("Économie d'énergie", "Facultatif, utile si des rappels arrivent en retard. $BATTERY_STEPS", "Ouvrir les réglages", R.drawable.ic_perm_battery)
 }
 
 /**
  * Self-contained block: summary + one row per setting, always up to date (re-read each time the app comes back to the
  * foreground, e.g. after the system settings). No title or scaffold, so it fits in a screen or in a carousel page.
+ * @param lateOption also offer to ignore late reminders (not in the start-up carousel).
  */
 @Composable
-fun PermissionsPanel(modifier: Modifier = Modifier) {
+fun PermissionsPanel(modifier: Modifier = Modifier, lateOption: Boolean = false) {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
 
@@ -86,9 +94,15 @@ fun PermissionsPanel(modifier: Modifier = Modifier) {
         }
     }
 
+    val late by remember { LateReminders.observe(context) }.collectAsStateWithLifecycle()
+
+    val ignored by remember { LateReminders.observeIgnored(context) }.collectAsStateWithLifecycle()
+
     @Suppress("UNUSED_EXPRESSION") refresh // read: recomposes (and re-checks the states) on every change
     val items = Permission.shown.map { it to it.isGranted(context) }
-    val todo = items.count { (p, ok) -> !ok && !p.optional }
+    // After a late reminder, the optional battery setting becomes one to look at.
+    fun optional(p: Permission) = p.optional && late == null
+    val todo = items.count { (p, ok) -> !ok && !optional(p) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Summary(todo)
@@ -96,7 +110,16 @@ fun PermissionsPanel(modifier: Modifier = Modifier) {
             Column {
                 items.forEachIndexed { i, (p, ok) ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    PermissionRow(p.info(), ok, p.optional) {
+                    val info = p.info()
+                    val delay = late?.takeIf { p == Permission.BATTERY }
+                    val shownInfo = if (delay == null) info else info.copy(
+                        why = "Un rappel est arrivé en retard. ${lateSummary(delay.plannedAt, delay.shownAt)} $BATTERY_STEPS",
+                    )
+                    // Pointless once exempted: nothing is reported then
+                    val extra: (@Composable () -> Unit)? = if (lateOption && p == Permission.BATTERY && !ok) {
+                        { IgnoreDelays(ignored) { LateReminders.setIgnored(context, it) } }
+                    } else null
+                    PermissionRow(shownInfo, ok, optional(p), extra) {
                         val runtime = Permission.notificationsRuntime
                         if (p == Permission.NOTIFICATIONS && runtime != null) notifLauncher.launch(runtime)
                         else open(p.settingsIntent(context))
@@ -128,7 +151,13 @@ private fun Summary(todo: Int) {
 }
 
 @Composable
-private fun PermissionRow(info: PermissionInfo, granted: Boolean, optional: Boolean, onAction: () -> Unit) {
+private fun PermissionRow(
+    info: PermissionInfo,
+    granted: Boolean,
+    optional: Boolean,
+    extra: (@Composable () -> Unit)?,
+    onAction: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     // Amber only for what is left to do: an optional setting stays neutral.
     val (badge, onBadge) = when {
@@ -154,7 +183,26 @@ private fun PermissionRow(info: PermissionInfo, granted: Boolean, optional: Bool
             } else {
                 FilledTonalButton(onClick = onAction, Modifier.padding(top = 4.dp)) { Text(info.action) }
             }
+            extra?.invoke()
         }
+    }
+}
+
+/** Switch to stop the late-reminder warnings, for those who do not want to change the battery setting. */
+@Composable
+private fun IgnoreDelays(ignored: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(ignored, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Ignorer les retards", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Aucune alerte quand un rappel arrive en retard.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(ignored, onCheckedChange = null)
     }
 }
 

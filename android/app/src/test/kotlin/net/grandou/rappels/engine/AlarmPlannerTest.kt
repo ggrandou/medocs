@@ -32,6 +32,15 @@ class AlarmPlannerTest {
         itemId = 1, scheduleTimeId = timeId, scheduledDate = date, status = status, timestamp = 0, snoozedUntil = snoozedUntil,
     )
 
+    // --- nextReminder ---
+
+    @Test fun nextReminderLooksPastMidnight() {
+        val schedules = listOf(schedule)
+        assertEquals(ms("20:00"), AlarmPlanner.nextReminder(schedules, emptyList(), at("08:00"), zone))
+        assertEquals(ms("08:00", today.plusDays(1)), AlarmPlanner.nextReminder(schedules, emptyList(), at("20:00"), zone))
+        assertEquals(null, AlarmPlanner.nextReminder(emptyList(), emptyList(), at("12:00"), zone))
+    }
+
     // --- nextWake ---
 
     @Test fun wakesAtTheNextOccurrenceOfTheDay() {

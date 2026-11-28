@@ -1,5 +1,6 @@
 package net.grandou.rappels.reminders
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -25,7 +26,11 @@ private fun BroadcastReceiver.async(block: suspend () -> Unit) {
  * app update, exact-alarm permission change. They all do the same thing: [ReminderEngine.sync].
  */
 class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = async { ReminderEngine.sync(context) }
+    override fun onReceive(context: Context, intent: Intent) = async {
+        // Alarms were dropped while the exact-alarm permission was withdrawn: what is overdue says nothing
+        if (intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) LateReminders.expect(context, null)
+        ReminderEngine.sync(context)
+    }
 
     companion object {
         const val ACTION_ALARM = "net.grandou.rappels.ALARM"

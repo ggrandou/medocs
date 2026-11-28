@@ -16,7 +16,7 @@ enum class Permission {
     NOTIFICATIONS, EXACT_ALARMS, BATTERY;
 
     /**
-     * Only worth changing if reminders arrive late: never reported as left to do. Exact alarms already fire in Doze;
+     * Only worth changing if reminders arrive late: not reported as left to do until one does (`LateReminders`). Exact alarms already fire in Doze;
      * what some vendors' battery management does on top of that varies from phone to phone.
      */
     val optional: Boolean get() = this == BATTERY

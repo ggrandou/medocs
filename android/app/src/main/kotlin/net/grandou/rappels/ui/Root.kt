@@ -8,6 +8,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import net.grandou.rappels.reminders.LateReminders
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,6 +45,8 @@ fun Root(
     val vm: AppViewModel = viewModel()
     val backupVm: BackupViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val late by remember { LateReminders.observe(context) }.collectAsStateWithLifecycle()
     val lines = state?.lines
     val actions = EntryActions(vm::markDone, vm::skip, vm::postpone, vm::undo, vm::cancelOneOff, vm::addOneOff)
 
@@ -66,6 +71,9 @@ fun Root(
                     AppTab.TODAY -> TodayScreen(
                         state, actions,
                         onOpenReminders = { tab = AppTab.REMINDERS },
+                        late = late,
+                        onOpenPermissions = { subPage = SubPage.PERMISSIONS },
+                        onDismissLate = { LateReminders.dismiss(context) },
                     )
                     AppTab.HISTORY -> HistoryScreen(
                         state, vm::rowsBetween, vm::oneOffsBetween, actions,

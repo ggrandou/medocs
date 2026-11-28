@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.grandou.rappels.R
+import net.grandou.rappels.reminders.LateReminder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,6 +61,9 @@ fun TodayScreen(
     state: AppState?,
     actions: EntryActions,
     onOpenReminders: () -> Unit,
+    late: LateReminder?,
+    onOpenPermissions: () -> Unit,
+    onDismissLate: () -> Unit,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     if (adding && state != null) {
@@ -92,6 +96,7 @@ fun TodayScreen(
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (late != null) item(key = "late") { LateCard(late, onOpenPermissions, onDismissLate) }
             if (attention.isNotEmpty()) item(key = "attention") { AttentionCard(attention, onOpenReminders) }
 
             if (state.lines.isEmpty()) {
@@ -114,6 +119,33 @@ fun TodayScreen(
             }
 
             timeline(entries, actions, extras = state.todayExtras)
+        }
+    }
+}
+
+/** Amber card: a reminder came late. Leads to the settings, where the battery exemption can be granted. */
+@Composable
+private fun LateCard(late: LateReminder, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Card(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Voir les réglages", onClick = onOpen),
+        shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = c.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = c.onTertiaryContainer)
+                Column(Modifier.weight(1f)) {
+                    Text("Un rappel est arrivé en retard", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
+                    Text(
+                        "${lateSummary(late.plannedAt, late.shownAt)} Vérifiez le réglage d'économie d'énergie.",
+                        style = MaterialTheme.typography.bodyMedium, color = c.onTertiaryContainer,
+                    )
+                }
+                Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = c.onTertiaryContainer)
+            }
+            TextButton(onDismiss, Modifier.align(Alignment.End), colors = ButtonDefaults.textButtonColors(contentColor = c.onTertiaryContainer)) {
+                Text("Fermer")
+            }
         }
     }
 }

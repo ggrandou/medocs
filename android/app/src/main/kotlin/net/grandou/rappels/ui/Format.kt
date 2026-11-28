@@ -119,3 +119,13 @@ fun formatInstant(epochMs: Long): String {
     val dt = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(epochMs), java.time.ZoneId.systemDefault())
     return formatDate(dt.toLocalDate()) + " à " + formatTime(dt.toLocalTime())
 }
+
+/** "Prévu le 21/11/2026 à 08:00, affiché à 08:47." (the second date only if the day differs). */
+fun lateSummary(plannedAt: Long, shownAt: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+    fun local(ms: Long) = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), zone)
+    val planned = local(plannedAt)
+    val shown = local(shownAt)
+    val shownDay = if (shown.toLocalDate() == planned.toLocalDate()) "" else "le ${formatDate(shown.toLocalDate())} "
+    return "Prévu le ${formatDate(planned.toLocalDate())} à ${formatTime(planned.toLocalTime())}, " +
+        "affiché ${shownDay}à ${formatTime(shown.toLocalTime())}."
+}

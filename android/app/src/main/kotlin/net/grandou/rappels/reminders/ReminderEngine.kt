@@ -55,6 +55,7 @@ object ReminderEngine {
 
     /** After a restore, the days before today belong to the restored data: nothing in them is "missed" by this phone. */
     fun forgetPast(context: Context) {
+        LateReminders.expect(context, null)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LAST_RUN, LocalDate.now().toString()).apply()
     }
 
@@ -65,6 +66,10 @@ object ReminderEngine {
         val zone = ZoneId.systemDefault()
         val now = LocalDateTime.now(zone)
         val today = now.toLocalDate()
+
+        // Before anything else: is the reminder we were waiting for long overdue?
+        LateReminders.check(ctx)
+        if (Permission.BATTERY.isGranted(ctx)) LateReminders.dismiss(ctx) // nothing left to advise
 
         // Archived items neither ring nor alert
         val rows = repo.itemsWithStock().first()
@@ -96,6 +101,11 @@ object ReminderEngine {
             }
             prefs.edit().putStringSet(KEY_ALERTS, sent).apply()
         }
+
+        // Watch the next reminder, unless a delay would be explained by a missing permission. Not just the alarm:
+        // it may be midnight's, and if that one is blocked nothing arms the morning reminder.
+        val watchable = Notifications.enabled(ctx) && Permission.EXACT_ALARMS.isGranted(ctx)
+        LateReminders.expect(ctx, if (watchable) AlarmPlanner.nextReminder(schedules, todayRows, now, zone) else null)
 
         // 4. Next alarm
         arm(ctx, if (schedules.isEmpty()) null else AlarmPlanner.nextWake(schedules, todayRows, now, zone))
