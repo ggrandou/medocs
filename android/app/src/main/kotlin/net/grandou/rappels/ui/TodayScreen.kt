@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,8 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +52,7 @@ import java.time.ZoneId
 
 /**
  * "Aujourd'hui" tab: what is planned today, and the answers (done, postpone, skip).
- * Due items first, then missed ones, what is still ahead, and finally what is already settled.
+ * One list in time order: answering a card does not move it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +92,6 @@ fun TodayScreen(
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "summary") { Summary(entries, today) }
             if (attention.isNotEmpty()) item(key = "attention") { AttentionCard(attention, onOpenReminders) }
 
             if (state.lines.isEmpty()) {
@@ -117,28 +113,7 @@ fun TodayScreen(
                 item(key = "all-done") { Illustration(Drawing.ALL_DONE, 120.dp) }
             }
 
-            entrySections(entries, actions, extras = state.todayExtras)
-        }
-    }
-}
-
-@Composable
-private fun Summary(entries: List<TodayEntry>, today: LocalDate) {
-    val total = entries.size
-    val settled = entries.count { it.state == EntryState.DONE || it.state == EntryState.SKIPPED }
-    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(formatLongDay(today), style = MaterialTheme.typography.titleMedium)
-        if (total > 0) {
-            LinearProgressIndicator(
-                progress = { settled.toFloat() / total },
-                Modifier.fillMaxWidth().semantics { contentDescription = "$settled sur $total ${if (total > 1) "terminés" else "terminé"}" },
-                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                drawStopIndicator = {},
-            )
-            Text(
-                if (settled == total) "Tout est fait pour aujourd'hui" else "$settled sur $total ${if (total > 1) "terminés" else "terminé"}",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            timeline(entries, actions, extras = state.todayExtras)
         }
     }
 }

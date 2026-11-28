@@ -100,6 +100,18 @@ class TodayModelTest {
         assertEquals(listOf(1L, 2L), list.map { it.row.id })
     }
 
+    @Test fun timelineMixesPlannedAndOneOffsByTimeWhateverTheState() {
+        val planned = buildDay(listOf(item), listOf(schedule), listOf(row(11, Status.DONE)), date, at("21:00"), ZoneOffset.UTC)
+        fun extra(id: Long, time: String) = Occurrence(
+            id = id, itemId = 1, status = Status.DONE, timestamp = at(time).toInstant(ZoneOffset.UTC).toEpochMilli(),
+        )
+        val extras = buildOneOffs(listOf(item), listOf(extra(1, "07:00"), extra(2, "08:00"), extra(3, "12:00")))
+        assertEquals(
+            listOf("extra-1", planned[0].key, "extra-2", "extra-3", planned[1].key),
+            buildTimeline(planned, extras, ZoneOffset.UTC).map { it.key },
+        )
+    }
+
     @Test fun parseTimeAcceptsCommonForms() {
         assertEquals(LocalTime.of(8, 30), parseTime("8:30"))
         assertEquals(LocalTime.of(8, 30), parseTime(" 08h30 "))

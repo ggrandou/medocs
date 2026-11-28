@@ -26,8 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -55,15 +53,9 @@ fun parseTime(s: String): LocalTime? {
 fun defaultQuantity(line: ItemLine): Double =
     line.schedules.flatMap { it.times }.firstNotNullOfOrNull { it.quantity?.takeIf { q -> q > 0 } } ?: 1.0
 
-/** Cards of one-off entries ("Hors planning"), shared by "Aujourd'hui" and the day editor. */
-fun LazyListScope.oneOffSection(list: List<OneOffEntry>, onCancel: (OneOffEntry) -> Unit) {
-    if (list.isEmpty()) return
-    item(key = "h-extras") { SectionTitle("Hors planning", Modifier.padding(top = 8.dp)) }
-    items(list, key = { it.key }) { e -> OneOffCard(e, Modifier.animateItem(), onCancel) }
-}
-
+/** Card of a one-off entry ("Hors planning"), shared by "Aujourd'hui" and the day editor. */
 @Composable
-private fun OneOffCard(e: OneOffEntry, modifier: Modifier, onCancel: (OneOffEntry) -> Unit) {
+fun OneOffCard(e: OneOffEntry, modifier: Modifier, onCancel: (OneOffEntry) -> Unit) {
     val tone = successTone()
     val time = formatTime(Instant.ofEpochMilli(e.row.timestamp).atZone(ZoneId.systemDefault()).toLocalTime())
     Card(

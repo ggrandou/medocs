@@ -6,6 +6,7 @@ import net.grandou.rappels.data.ScheduleWithTimes
 import net.grandou.rappels.data.Status
 import net.grandou.rappels.engine.PlannedOccurrence
 import net.grandou.rappels.engine.RecurrenceEngine
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -102,6 +103,29 @@ fun buildOneOffs(items: List<Item>, rows: List<Occurrence>): List<OneOffEntry> {
     val byId = items.associateBy { it.id }
     return rows.sortedBy { it.timestamp }.mapNotNull { r -> byId[r.itemId]?.let { OneOffEntry(r, it) } }
 }
+
+/** One card of a day's list: a planned occurrence or a one-off entry. */
+sealed interface TimelineLine {
+    val key: String
+
+    data class Planned(val entry: TodayEntry) : TimelineLine {
+        override val key: String get() = entry.key
+    }
+
+    data class OneOff(val entry: OneOffEntry) : TimelineLine {
+        override val key: String get() = entry.key
+    }
+}
+
+/**
+ * A day's list in time order, whatever the state: planned occurrences at their scheduled time, one-off entries
+ * at the time they were taken. At the same time, planned ones come first.
+ */
+fun buildTimeline(entries: List<TodayEntry>, extras: List<OneOffEntry>, zone: ZoneId = ZoneId.systemDefault()): List<TimelineLine> =
+    (entries.map { it.planned.dateTime.toLocalTime() to TimelineLine.Planned(it) } +
+        extras.map { Instant.ofEpochMilli(it.row.timestamp).atZone(zone).toLocalTime() to TimelineLine.OneOff(it) })
+        .sortedBy { it.first }
+        .map { it.second }
 
 /** Epoch-ms bounds [start, end) of a local day. */
 fun dayBounds(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Pair<Long, Long> =

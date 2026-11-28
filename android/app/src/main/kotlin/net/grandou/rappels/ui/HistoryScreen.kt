@@ -496,7 +496,7 @@ private fun DayEditor(
                     Text("Aucun rappel ce jour-là.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            entrySections(entries, actions, allowPostpone = date == today, extras = extras)
+            timeline(entries, actions, allowPostpone = date == today, extras = extras)
             if (date <= today && lines.isNotEmpty()) {
                 item(key = "add-one-off") {
                     FilledTonalButton({ adding = true }, Modifier.padding(top = 8.dp), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {

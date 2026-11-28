@@ -60,30 +60,19 @@ class EntryActions(
     val onAddOneOff: (itemId: Long, quantity: Double, at: Long) -> Unit,
 )
 
-/** The usual grouping of a day's entries: to do, missed, ahead, settled. */
-fun androidx.compose.foundation.lazy.LazyListScope.entrySections(
+/** A day's cards, planned and one-off together, in time order. */
+fun androidx.compose.foundation.lazy.LazyListScope.timeline(
     entries: List<TodayEntry>,
     actions: EntryActions,
     allowPostpone: Boolean = true,
     extras: List<OneOffEntry> = emptyList(),
 ) {
-    entrySection("À faire", entries.filter { it.state == EntryState.DUE }, actions, allowPostpone)
-    entrySection("Manqués", entries.filter { it.state == EntryState.MISSED }, actions, allowPostpone)
-    entrySection("À venir", entries.filter { it.state == EntryState.UPCOMING || it.state == EntryState.SNOOZED }, actions, allowPostpone)
-    entrySection("Terminé", entries.filter { it.state == EntryState.DONE || it.state == EntryState.SKIPPED }, actions, allowPostpone)
-    oneOffSection(extras, actions.onCancelOneOff)
-}
-
-/** A titled group of entry cards in a lazy list. */
-fun androidx.compose.foundation.lazy.LazyListScope.entrySection(
-    title: String,
-    list: List<TodayEntry>,
-    actions: EntryActions,
-    allowPostpone: Boolean = true,
-) {
-    if (list.isEmpty()) return
-    item(key = "h-$title") { SectionTitle(title, Modifier.padding(top = 8.dp)) }
-    items(list, key = { it.key }) { e -> EntryCard(e, Modifier.animateItem(), actions, allowPostpone) }
+    items(buildTimeline(entries, extras), key = { it.key }) { line ->
+        when (line) {
+            is TimelineLine.Planned -> EntryCard(line.entry, Modifier.animateItem(), actions, allowPostpone)
+            is TimelineLine.OneOff -> OneOffCard(line.entry, Modifier.animateItem(), actions.onCancelOneOff)
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -117,7 +106,7 @@ fun EntryCard(e: TodayEntry, modifier: Modifier, a: EntryActions, allowPostpone:
                     }
                     ActionButton("Ignorer", R.drawable.ic_skip, "Ignorer : $what") { a.onSkip(e) }
                 } else {
-                    ActionButton("Annuler", R.drawable.ic_undo, "Annuler : $what") { a.onUndo(e) }
+                    ActionButton("Modifier", R.drawable.ic_edit, "Modifier la réponse : $what") { a.onUndo(e) }
                 }
             }
         }
