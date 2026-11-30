@@ -70,6 +70,7 @@ fun OneOffCard(e: OneOffEntry, modifier: Modifier, onCancel: (OneOffEntry) -> Un
                     e.row.quantity?.let { Text(formatWithUnit(it, e.item.unit), style = MaterialTheme.typography.bodyMedium, color = tone.content) }
                     StatusLine("Entrée hors planning à $time", R.drawable.ic_check, tone.content, Modifier.padding(top = 2.dp))
                 }
+                if (e.item.icon != null) Avatar(e.item.name, e.item.icon, size = 40.dp)
             }
             ActionButton("Annuler", R.drawable.ic_undo, "Annuler l'entrée hors planning : ${e.item.name}, $time") { onCancel(e) }
         }

@@ -5,7 +5,7 @@ Application Android de **rappels récurrents avec confirmation** et de **suivi d
 Elle demande si c'est fait (« fait / reporter / sauter »), surveille ce qui s'épuise et garde un historique en calendrier. Elle sert à tout ce qui se prend, se change ou se renouvelle régulièrement : médicaments, lentilles de contact, croquettes, filtres, vitamines, vermifuge des animaux…
 
 - **Hors ligne et sans compte** : aucune donnée ne quitte le téléphone (pas d'accès à internet, pas d'analytique).
-- **Gratuite, sans publicité, libre** : licence GNU GPL version 3 ou ultérieure (voir `LICENSE`).
+- **Gratuite, sans publicité, libre** : licence GNU GPL version 3 ou ultérieure (voir `LICENSE`). Les icônes viennent en grande partie de Material Design Icons (Pictogrammers, Apache 2.0, voir `android/app/src/main/assets/licenses`).
 - **Nom prérempli par une photo** de la boîte : la lecture du texte se fait sur le téléphone (Tesseract), sans réseau, et la photo n'est pas conservée.
 - Interface en français.
 

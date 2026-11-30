@@ -31,6 +31,8 @@ data class Item(
     val composition: String? = null,
     val form: String? = null,
     val archived: Boolean = false,
+    /** Key of the drawing chosen in the icon library; null = the item's initial. */
+    val icon: String? = null,
 )
 
 enum class Recurrence { PERIODIC, WEEKDAYS, RANK_IN_MONTH, CYCLE }

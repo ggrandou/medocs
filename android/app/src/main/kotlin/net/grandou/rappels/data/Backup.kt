@@ -37,7 +37,8 @@ fun isValidPhotoName(name: String): Boolean = PHOTO_NAME.matches(name)
  */
 object BackupJson {
     /** Version of the file format (independent of the Room schema version). */
-    const val VERSION = 1
+    /** 2 added the item's icon; version 1 files are still read. */
+    const val VERSION = 2
     private const val FORMAT = "rappels"
     private const val FORMAT_V1 = "medocs"
     private const val VERSION_V1 = 1
@@ -59,7 +60,7 @@ object BackupJson {
         return try {
             when (o.optString("format")) {
                 FORMAT -> {
-                    if (o.optInt("version") != VERSION) throw BackupInvalid("Version de sauvegarde non prise en charge : ${o.optInt("version")}")
+                    if (o.optInt("version") !in 1..VERSION) throw BackupInvalid("Version de sauvegarde non prise en charge : ${o.optInt("version")}")
                     ParsedBackup(readCurrent(o), BackupSource.CURRENT, o.longOrNull("createdAt"))
                 }
                 FORMAT_V1 -> {
@@ -120,13 +121,14 @@ object BackupJson {
         .put("packaging", e.packaging).put("unitsPerPackage", e.unitsPerPackage).put("trackStock", e.trackStock)
         .put("thresholdDays", e.thresholdDays).put("thresholdUnits", e.thresholdUnits).put("photoPath", e.photoPath)
         .put("reference", e.reference).put("composition", e.composition).put("form", e.form).put("archived", e.archived)
+        .put("icon", e.icon)
 
     private fun readItem(o: JSONObject) = Item(
         id = o.getLong("id"), name = o.getString("name"), type = o.stringOrNull("type") ?: "", unit = o.getString("unit"),
         packaging = o.stringOrNull("packaging"), unitsPerPackage = o.doubleOrNull("unitsPerPackage"),
         trackStock = o.getBoolean("trackStock"), thresholdDays = o.getInt("thresholdDays"), thresholdUnits = o.doubleOrNull("thresholdUnits"),
         photoPath = o.stringOrNull("photoPath"), reference = o.stringOrNull("reference"), composition = o.stringOrNull("composition"),
-        form = o.stringOrNull("form"), archived = o.getBoolean("archived"),
+        form = o.stringOrNull("form"), archived = o.getBoolean("archived"), icon = o.stringOrNull("icon"),
     )
 
     private fun schedule(s: Schedule) = JSONObject().put("id", s.id).put("itemId", s.itemId).put("recurrence", s.recurrence.name)

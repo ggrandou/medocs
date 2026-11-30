@@ -122,7 +122,7 @@ fun ItemDetailScreen(
 @Composable
 private fun Header(line: ItemLine, today: LocalDate) {
     Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(line.item.name, size = 64.dp)
+        Avatar(line.item.name, line.item.icon, size = 64.dp)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(line.item.name, style = MaterialTheme.typography.headlineSmall)
             Text(

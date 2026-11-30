@@ -1,6 +1,7 @@
 package net.grandou.rappels.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -20,7 +21,8 @@ class Converters {
 /** The user's data database. Separate from the future BDPM database (read-only, embedded). */
 @Database(
     entities = [Item::class, Schedule::class, ScheduleTime::class, Occurrence::class, StockMovement::class],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)], // item.icon
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

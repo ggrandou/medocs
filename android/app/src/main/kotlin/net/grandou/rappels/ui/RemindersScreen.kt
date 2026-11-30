@@ -122,7 +122,7 @@ private fun ItemCard(line: ItemLine, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = tone.container, contentColor = tone.content),
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-            Avatar(item.name)
+            Avatar(item.name, item.icon)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.name, style = MaterialTheme.typography.titleMedium, color = tone.content, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 StockStatus(line.level, tone.content, Modifier.padding(vertical = 2.dp))

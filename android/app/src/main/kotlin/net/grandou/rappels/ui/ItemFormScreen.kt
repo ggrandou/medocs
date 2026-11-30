@@ -51,6 +51,7 @@ private enum class ItemStep(val title: String, val question: String) {
 @Composable
 fun ItemFormScreen(existing: Item?, onBack: () -> Unit, onSave: (Item, Double?) -> Unit) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    var icon by rememberSaveable { mutableStateOf(existing?.icon) }
     var unit by rememberSaveable { mutableStateOf(existing?.unit ?: "unité") }
     var trackStock by rememberSaveable { mutableStateOf(existing?.trackStock ?: true) }
     var stock by rememberSaveable { mutableStateOf("") }
@@ -72,6 +73,7 @@ fun ItemFormScreen(existing: Item?, onBack: () -> Unit, onSave: (Item, Double?) 
         val base = existing ?: Item(name = "")
         return base.copy(
             name = name.trim(),
+            icon = icon,
             unit = unit.trim(),
             trackStock = trackStock,
             packaging = packaging.trim().ifEmpty { null },
@@ -84,6 +86,7 @@ fun ItemFormScreen(existing: Item?, onBack: () -> Unit, onSave: (Item, Double?) 
     val nameField = @Composable {
         if (existing == null) BoxPhotoButton { name = it }
         NameField(name) { name = it }
+        IconField(name, icon) { icon = it }
     }
     val unitField = @Composable { UnitField(unit) { unit = it } }
     val stockFields = @Composable {

@@ -96,6 +96,7 @@ fun EntryCard(e: TodayEntry, modifier: Modifier, a: EntryActions, allowPostpone:
                     e.planned.quantity?.let { Text(formatWithUnit(it, e.item.unit), style = MaterialTheme.typography.bodyMedium, color = sub) }
                     StateLine(e, tone.content, Modifier.padding(top = 2.dp))
                 }
+                if (e.item.icon != null) Avatar(name, e.item.icon, size = 40.dp)
             }
             // Same style for every action: a filled "Done" would read as an already validated state.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -38,14 +38,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.grandou.rappels.R
 
-/** Circle with the item's initial: generic, makes no assumption on what is tracked. Decorative. */
+/** Circle with the item's icon, or its initial when none is chosen. Decorative: the name is always next to it. */
 @Composable
-fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
+fun Avatar(name: String, icon: String?, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     Box(
         modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        val drawing = findItemIcon(icon)
+        if (drawing != null) {
+            Icon(painterResource(drawing.res), contentDescription = null, Modifier.size(size * 0.58f), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        } else Text(
             name.trim().firstOrNull()?.uppercase() ?: "•",
             style = if (size >= 64.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onPrimaryContainer,

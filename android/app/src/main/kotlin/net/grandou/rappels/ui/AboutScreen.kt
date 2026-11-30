@@ -32,6 +32,7 @@ fun AboutScreen(appVersion: String, onBack: () -> Unit) {
             Text("Tout reste sur ce téléphone : pas d'accès à internet, pas de compte, pas d'analytique.")
             SectionTitle("Licence")
             Text("Logiciel libre, gratuit et sans publicité, sous licence GNU GPL version 3 ou ultérieure.")
+            Text("Icônes : Material Design Icons (Pictogrammers), licence Apache 2.0.")
         }
     }
 }

@@ -13,7 +13,7 @@ class BackupTest {
     private val data = BackupData(
         items = listOf(
             Item(id = 1, name = "Filtre à eau", type = "home", unit = "pièce", packaging = "boîte", unitsPerPackage = 2.0, trackStock = true,
-                thresholdDays = 5, thresholdUnits = 1.5, reference = "123", composition = "carbone", form = "cartouche", archived = true),
+                thresholdDays = 5, thresholdUnits = 1.5, reference = "123", composition = "carbone", form = "cartouche", archived = true, icon = "water_filter"),
             Item(id = 2, name = "Saisi à la main"),
         ),
         schedules = listOf(
@@ -38,6 +38,12 @@ class BackupTest {
         assertEquals(data, parsed.data)
         assertEquals(BackupSource.CURRENT, parsed.source)
         assertEquals(42L, parsed.createdAt)
+    }
+
+    @Test fun readsVersion1FilesWithoutIcons() {
+        val old = BackupJson.toJson(data, createdAt = 42).replace("\"version\":2", "\"version\":1").replace(",\"icon\":\"water_filter\"", "")
+        assertTrue(!old.contains("icon") && old.contains("\"version\":1"))
+        assertEquals(data.copy(items = data.items.map { it.copy(icon = null) }), BackupJson.parse(old).data)
     }
 
     @Test fun emptyBackupIsValid() {
