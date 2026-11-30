@@ -73,8 +73,9 @@ fun BackupScreen(vm: BackupViewModel, onBack: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) vm.export(uri) else vm.wipePassword()
     }
-    var password by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf(vm.rememberedPassword.orEmpty()) }
+    var confirmation by remember { mutableStateOf(password) }
+    var keep by remember { mutableStateOf(vm.rememberedPassword != null) }
     var visible by remember { mutableStateOf(false) }
     val valid = password.length >= MIN_PASSWORD_LENGTH && password == confirmation
 
@@ -117,10 +118,13 @@ fun BackupScreen(vm: BackupViewModel, onBack: () -> Unit) {
                 error = if (confirmation.isNotEmpty() && confirmation != password) "Les mots de passe ne correspondent pas" else null,
             )
 
+            RememberPasswordRow(keep) { keep = it; if (!it) vm.forgetPassword() }
+
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Icon(painterResource(R.drawable.ic_warning), contentDescription = null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.tertiary)
                 Text(
-                    "Ce mot de passe n'est enregistré nulle part et personne ne peut le retrouver : perdu, le fichier est illisible.",
+                    if (keep) "Il n'est mémorisé que sur ce téléphone. Notez-le ailleurs : si le téléphone est perdu, personne ne pourra le retrouver et le fichier sera illisible."
+                    else "Ce mot de passe n'est enregistré nulle part et personne ne peut le retrouver : perdu, le fichier est illisible.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -134,7 +138,7 @@ fun BackupScreen(vm: BackupViewModel, onBack: () -> Unit) {
             Button(
                 enabled = valid && !state.working,
                 onClick = {
-                    vm.holdPassword(password.toCharArray())
+                    vm.holdPassword(password.toCharArray(), keep)
                     picker.launch(vm.suggestedFileName())
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -153,9 +157,15 @@ fun BackupScreen(vm: BackupViewModel, onBack: () -> Unit) {
 fun RestoreScreen(vm: BackupViewModel, onBack: () -> Unit) {
     val state by vm.restore.collectAsStateWithLifecycle()
     val current by vm.current.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.pick(uri) }
     var password by remember { mutableStateOf("") }
+    var keep by remember { mutableStateOf(vm.rememberedPassword != null) }
     var visible by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            password = vm.rememberedPassword.orEmpty()
+            vm.pick(uri)
+        }
+    }
 
     SubScreen("Restaurer", onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -176,12 +186,13 @@ fun RestoreScreen(vm: BackupViewModel, onBack: () -> Unit) {
                 }
 
                 is RestoreState.Picked -> {
-                    FileCard(s.fileName) { password = ""; picker.launch(arrayOf("*/*")) }
+                    FileCard(s.fileName) { picker.launch(arrayOf("*/*")) }
                     SectionTitle("Mot de passe du fichier", Modifier.semantics { heading() })
                     PasswordField(password, { password = it }, "Mot de passe", visible, { visible = !visible }, error = s.error)
+                    RememberPasswordRow(keep) { keep = it; if (!it) vm.forgetPassword() }
                     Button(
                         enabled = password.isNotEmpty(),
-                        onClick = { vm.unlock(password.toCharArray()); password = "" },
+                        onClick = { vm.unlock(password.toCharArray(), keep); password = "" },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Icon(painterResource(R.drawable.ic_lock), contentDescription = null, Modifier.size(20.dp))
@@ -298,6 +309,12 @@ private fun Progress(text: String) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** Switching it off forgets at once; switching it on only saves the password once it has been used successfully. */
+@Composable
+private fun RememberPasswordRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchRow("Mémoriser le mot de passe", "Déjà rempli la prochaine fois, sur ce téléphone", checked, onChange)
 }
 
 @Composable

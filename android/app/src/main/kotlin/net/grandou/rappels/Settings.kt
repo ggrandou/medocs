@@ -27,6 +27,14 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putLong("last_backup", v).apply()
 
     /**
+     * Backup password, only if the user asked to remember it (null otherwise). Stored in clear: it protects the file
+     * once off the phone, while the database itself sits unencrypted next to it in the app's private storage.
+     */
+    var backupPassword: String?
+        get() = prefs.getString("backup_password", null)
+        set(v) = prefs.edit().putString("backup_password", v).apply()
+
+    /**
      * Persistent reminders (default): the notification stays until the occurrence gets an answer and comes back
      * if swiped away. Off: an ordinary notification that the user can dismiss for good.
      */

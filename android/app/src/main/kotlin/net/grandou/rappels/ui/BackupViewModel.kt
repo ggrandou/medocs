@@ -46,6 +46,7 @@ sealed interface RestoreState {
 /**
  * Encrypted backup: export to / restore from a file chosen by the user through the system picker.
  * Everything that is secret or big (password, decrypted content) stays in memory here, never in saved UI state.
+ * The only exception is the password the user asks to remember, kept in [Settings.backupPassword] once it has worked.
  */
 class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(AppDatabase.get(app))
@@ -65,7 +66,13 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     /** Instant of the last backup made from this phone, 0 = never. */
     val lastBackup: StateFlow<Long> = _lastBackup
 
+    /** The password to fill the fields with, null if the user did not ask to remember one. */
+    val rememberedPassword: String? get() = settings.backupPassword
+
+    fun forgetPassword() { settings.backupPassword = null }
+
     private var password: CharArray? = null
+    private var keepPassword = false
     private var pickedUri: Uri? = null
     private var pickedName = ""
     private var parsed: ParsedBackup? = null
@@ -81,7 +88,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     // --- Export ---
 
     /** The password waits here while the system file picker is open. */
-    fun holdPassword(p: CharArray) { wipePassword(); password = p }
+    fun holdPassword(p: CharArray, keep: Boolean) { wipePassword(); password = p; keepPassword = keep }
 
     fun wipePassword() { password?.fill('\u0000'); password = null }
 
@@ -89,6 +96,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     fun export(uri: Uri) {
         val pwd = password ?: return
+        val keep = keepPassword
         password = null
         _export.value = ExportState(working = true)
         viewModelScope.launch(Dispatchers.IO) {
@@ -100,6 +108,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 val file = BackupCrypto.encrypt(BackupJson.toJson(data, now).toByteArray(Charsets.UTF_8), pwd)
                 ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(file) }
                 settings.lastBackup = now
+                if (keep) settings.backupPassword = String(pwd)
                 _lastBackup.value = now
                 ExportState(done = BackupSummary(data))
             } catch (e: Exception) {
@@ -125,7 +134,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Decrypts and reads the file, without touching the data: the user reviews the content before replacing. */
-    fun unlock(pwd: CharArray) {
+    fun unlock(pwd: CharArray, keep: Boolean) {
         val uri = pickedUri ?: return
         _restore.value = RestoreState.Checking
         viewModelScope.launch(Dispatchers.IO) {
@@ -138,6 +147,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 // Photos are checked now, so that an unreadable image fails here and nothing changes
                 PhotoStore.decodeAll(result.data.photos)
                 parsed = result
+                if (keep) settings.backupPassword = String(pwd)
                 RestoreState.Ready(pickedName, result.source, result.createdAt, BackupSummary(result.data))
             } catch (e: WrongPassword) {
                 RestoreState.Picked(pickedName, "Mot de passe incorrect, ou fichier modifié.")
