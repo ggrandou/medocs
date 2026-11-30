@@ -12,7 +12,7 @@ fun git(vararg args: String): String? = try {
 } catch (e: Exception) { null }
 val gitSha: String = git("rev-parse", "--short=7", "HEAD")?.let { it + if (git("status", "--porcelain") != null) "-dirty" else "" } ?: "unknown"
 
-// Builds of any branch but main get their own id and label, to be installed next to the main version.
+// Builds of any branch but main get their own id, label and icon background, to be installed next to the main version.
 // A detached HEAD (tag, F-Droid) or no git gives the real id: the published one must never carry the suffix.
 val devBuild: Boolean = git("branch", "--show-current").let { it != null && it != "main" }
 
@@ -30,6 +30,7 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
+    if (devBuild) listOf("debug", "release").forEach { sourceSets.getByName(it).res.srcDir("src/devBranch/res") }
     buildFeatures {
         compose = true
         buildConfig = true

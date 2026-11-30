@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overrides main resources in dev builds only (see devBuild in app/build.gradle.kts) -->
+<resources>
+    <!-- Yellow icon background, to tell the dev app from the published one -->
+    <color name="icon_background">#FFD600</color>
+</resources>
