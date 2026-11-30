@@ -10,6 +10,7 @@ What to know about the app before touching it. The app UI, the end-user docs and
 - Offline, no account, no analytics: no data leaves the phone.
 - Free, no ads, **GPLv3 or later**.
 - Package id: **`net.grandou.rappels`**. It becomes final at first publication: Android would treat another id as a different app, with no data transfer. Never change it afterwards.
+- Dev builds: on any git branch but `main`, `app/build.gradle.kts` adds the `.dev` suffix (`net.grandou.rappels.dev`) and the label "[dev] T'as pensé à ?", so both versions can be installed on one phone, each with its own data, permissions and reminders. A detached HEAD or a build without git gets the real id. Rebuild after switching branches.
 
 ### Why this name and positioning
 

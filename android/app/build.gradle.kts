@@ -12,12 +12,18 @@ fun git(vararg args: String): String? = try {
 } catch (e: Exception) { null }
 val gitSha: String = git("rev-parse", "--short=7", "HEAD")?.let { it + if (git("status", "--porcelain") != null) "-dirty" else "" } ?: "unknown"
 
+// Builds of any branch but main get their own id and label, to be installed next to the main version.
+// A detached HEAD (tag, F-Droid) or no git gives the real id: the published one must never carry the suffix.
+val devBuild: Boolean = git("branch", "--show-current").let { it != null && it != "main" }
+
 android {
     namespace = "net.grandou.rappels"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "net.grandou.rappels"
+        if (devBuild) applicationIdSuffix = ".dev"
+        manifestPlaceholders["appLabel"] = if (devBuild) "[dev] T'as pensé à ?" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
